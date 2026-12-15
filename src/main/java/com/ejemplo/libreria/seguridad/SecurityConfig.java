@@ -1,4 +1,4 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.DispatcherType;
@@ -8,21 +8,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -61,13 +56,23 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
 
+                        // Importante colocar las reglas de notas antes de libros
+                        .requestMatchers(HttpMethod.GET, "/api/v1/libros/*/notas", "/api/v1/libros/*/notas/resumen").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/libros/*/notas").authenticated()
+
                         .requestMatchers(HttpMethod.GET, "/api/v1/libros", "/api/v1/libros/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/libros").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/libros/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/libros/*").hasRole("ADMIN")
 
-                        .requestMatchers("/documentacion", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/editoriales", "/api/v1/editoriales/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/editoriales").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/editoriales/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/editoriales/*").hasRole("ADMIN")
 
+                        .requestMatchers(HttpMethod.GET, "/api/v1/actividad").hasRole("ADMIN")
+
+                        .requestMatchers("/documentacion", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .anyRequest().denyAll()
                 )
                 // Registramos el ErrorResponseAuthenticationEntryPoint configurado con nuestro ErrorResponse

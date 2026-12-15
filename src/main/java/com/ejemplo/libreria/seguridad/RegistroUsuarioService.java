@@ -1,6 +1,6 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
-import com.ejemplo.libreria.catalogo.seguridad.dto.RegisterRequestDTO;
+import com.ejemplo.libreria.seguridad.dto.RegisterRequestDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

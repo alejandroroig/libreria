@@ -1,4 +1,4 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;

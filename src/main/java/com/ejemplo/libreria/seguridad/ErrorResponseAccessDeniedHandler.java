@@ -1,4 +1,4 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
 import com.ejemplo.libreria.exception.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;

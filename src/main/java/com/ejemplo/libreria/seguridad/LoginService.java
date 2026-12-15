@@ -1,7 +1,7 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
-import com.ejemplo.libreria.catalogo.seguridad.dto.LoginRequestDTO;
-import com.ejemplo.libreria.catalogo.seguridad.dto.LoginResponseDTO;
+import com.ejemplo.libreria.seguridad.dto.LoginRequestDTO;
+import com.ejemplo.libreria.seguridad.dto.LoginResponseDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

@@ -1,6 +1,7 @@
 package com.ejemplo.libreria.catalogo;
 
 import com.ejemplo.libreria.catalogo.dto.*;
+import com.ejemplo.libreria.catalogo.api.eventos.LibroEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -17,6 +18,7 @@ import java.util.List;
 public class LibroService {
     private final LibroRepository libroRepository;
     private final EditorialRepository editorialRepository;
+    private final LibroEventPublisher libroEventPublisher;
 
     @Transactional(readOnly = true)
     public LibroResponseDTO findById(Long id) {
@@ -50,6 +52,8 @@ public class LibroService {
 
     @Transactional
     public LibroResponseDTO create(LibroCreateDTO dto) {
+        System.out.println("[HTTP] create() en hilo: " + Thread.currentThread().getName());
+
         Editorial editorial = editorialRepository.findById(dto.editorialId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Editorial no encontrada"));
 
@@ -60,7 +64,11 @@ public class LibroService {
         libro.setEditorial(editorial);
         libro.setDetallesEdicion(dto.detallesEdicion());
 
-        return mapToDTO(libroRepository.save(libro));
+        Libro guardado = libroRepository.save(libro);
+
+        libroEventPublisher.publicar(LibroEvent.CREADO, guardado.getId());
+
+        return mapToDTO(guardado);
     }
 
     @Transactional
@@ -77,15 +85,25 @@ public class LibroService {
         libro.setEditorial(editorial);
         libro.setDetallesEdicion(dto.detallesEdicion());
 
-        return mapToDTO(libroRepository.save(libro));
+        Libro guardado = libroRepository.save(libro);
+
+        libroEventPublisher.publicar(LibroEvent.ACTUALIZADO, guardado.getId());
+
+        return mapToDTO(guardado);
     }
 
     @Transactional
     public void delete(Long id) {
         if (!libroRepository.existsById(id)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Libro no encontrado");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Libro no encontrado"
+            );
         }
+
         libroRepository.deleteById(id);
+
+        libroEventPublisher.publicar(LibroEvent.ELIMINADO, id);
     }
 
     @Transactional(readOnly = true)

@@ -1,4 +1,4 @@
-package com.ejemplo.libreria.catalogo.seguridad;
+package com.ejemplo.libreria.seguridad;
 
 import jakarta.persistence.*;
 import lombok.Getter;

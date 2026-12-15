@@ -23,5 +23,26 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  mongodb:
+    image: mongo:8
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: libreria
+      RABBITMQ_DEFAULT_PASS: libreria_demo
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+
 volumes:
   postgres_data:
+  mongo_data:
+  rabbitmq_data:

@@ -10,6 +10,7 @@ spring:
     url: jdbc:postgresql://postgres:5432/libreria_db
     username: libreria_user
     password: password123
+
   jpa:
     hibernate:
       ddl-auto: update
@@ -20,6 +21,15 @@ spring:
     init:
       # Evitar que data.sql reinicie el catálogo en cada arranque
       mode: never
+
+  mongodb:
+    uri: mongodb://mongodb:27017/libreria_db
+
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: libreria
+    password: libreria_demo
 
 springdoc:
   swagger-ui:

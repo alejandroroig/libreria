@@ -1,4 +1,4 @@
-package com.ejemplo.libreria.catalogo.seguridad.dto;
+package com.ejemplo.libreria.seguridad.dto;
 
 import java.util.List;
 
