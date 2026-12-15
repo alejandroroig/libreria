@@ -17,8 +17,10 @@ public class NotaLecturaService {
     private final LibroRepository libroRepository;
 
     public List<NotaLecturaResponseDTO> findByLibroId(Long libroId) {
+        // 1. Verificamos que el libro exista en el catálogo
         comprobarLibro(libroId);
 
+        // 2. Buscamos en la colección de notas de lectura las notas asociadas al libro
         return notaLecturaRepository.findByLibroId(libroId).stream()
                 .map(this::mapToDTO)
                 .toList();

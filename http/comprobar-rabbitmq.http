@@ -1,0 +1,30 @@
+# Ejecutar DESPUÉS de pruebas.http, dando tiempo al consumidor.
+# Si falta alguna actividad, espera y repite solo esta petición.
+# La ausencia persistente es un fallo real: revisar logs y configuración RabbitMQ.
+
+### Verificar las tres actividades del libro temporal
+# @name comprobar_actividad
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/actividad
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+
+> {%
+client.test("Acceso administrador al registro", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("No se puede consultar el registro");
+const id = client.global.get("demoLibroId");
+client.assert(id != null, "Ejecuta antes pruebas.http");
+const rows = Array.isArray(response.body) ? response.body : response.body.content;
+client.assert(Array.isArray(rows), "Formato de actividad inesperado");
+for (const tipo of ["CREADO", "ACTUALIZADO", "ELIMINADO"]) {
+    client.test("Actividad " + tipo + " del libro " + id, function () {
+        client.assert(rows.some(a => a.tipo === tipo && a.entidad === "Libro" &&
+            String(a.entidadId) === String(id)),
+            "Falta " + tipo + ". Espera y repite esta petición. Si persiste, revisa el consumidor.");
+    });
+}
+client.log("Libro de esta ejecución: " + id);
+client.log("Nota para comprobar en Mongo: " + client.global.get("demoNotaId"));
+%}

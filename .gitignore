@@ -30,6 +30,9 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+# Credenciales privadas del HTTP Client de IntelliJ
+http-client.private.env.json
+
 ### VS Code (se versiona launch.json) ###
 .vscode/*
 !.vscode/launch.json

@@ -1,0 +1,543 @@
+# IntelliJ HTTP Client. Selecciona el entorno "local".
+# Ejecuta este archivo completo EN ORDEN con la aplicación ya arrancada.
+# Después ejecuta comprobar-rabbitmq.http. No reinicies entre ambos archivos.
+# Requiere al menos un libro existente con editorial; solo lo consulta.
+# Cada ejecución crea un usuario, un libro y dos notas.
+# Borra el libro temporal; conserva usuario, notas huérfanas y actividad.
+# No añade cabeceras de autenticación globales ni utiliza cookies.
+# Si falla un paso, detén la ejecución y corrígelo antes de repetir desde el inicio.
+
+### 01. Catálogo público e inicio de una ejecución nueva
+# @name demo_01
+# @no-cookie-jar
+< {%
+for (const key of ["demoAdminToken", "demoUserToken", "demoEditorialId", "demoLibroId", "demoNotaId"]) {
+    client.global.clear(key);
+}
+const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+client.global.set("demoUsuario", "demo" + suffix);
+client.global.set("demoPassword", "Demo-" + suffix + "-123!");
+client.global.set("demoSufijo", suffix);
+%}
+GET {{baseUrl}}/api/v1/libros
+Accept: application/json
+
+> {%
+client.test("Catálogo público e inicio de una ejecución nueva", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 01");
+%}
+
+### 02. Login de administrador
+# @name demo_02
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{"username":"{{adminUsername}}","password":"{{adminPassword}}"}
+
+> {%
+client.test("Login de administrador", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 02");
+client.assert(typeof response.body.accessToken === "string", "Falta accessToken");
+client.global.set("demoAdminToken", response.body.accessToken);
+%}
+
+### 03. Identidad y rol del administrador
+# @name demo_03
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/auth/me
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+
+> {%
+client.test("Identidad y rol del administrador", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 03");
+client.test("El administrador tiene ADMIN", function () {
+    client.assert(response.body.roles.includes("ADMIN"), "El token no tiene ADMIN");
+});
+%}
+
+### 04. Registrar usuario de prueba
+# @name demo_04
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/auth/register
+Accept: application/json
+Content-Type: application/json
+
+{"username":"{{demoUsuario}}","password":"{{demoPassword}}"}
+
+> {%
+client.test("Registrar usuario de prueba", function () {
+    client.assert(response.status === 201, "Esperado 201; recibido " + response.status);
+});
+if (response.status !== 201) throw new Error("Detenido: respuesta inesperada en petición 04");
+%}
+
+### 05. Login del usuario de prueba
+# @name demo_05
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/auth/login
+Accept: application/json
+Content-Type: application/json
+
+{"username":"{{demoUsuario}}","password":"{{demoPassword}}"}
+
+> {%
+client.test("Login del usuario de prueba", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 05");
+client.global.set("demoUserToken", response.body.accessToken);
+%}
+
+### 06. Identidad del usuario
+# @name demo_06
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/auth/me
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+
+> {%
+client.test("Identidad del usuario", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 06");
+client.test("Identidad tomada del token", function () {
+    client.assert(response.body.username === client.global.get("demoUsuario"), "Username incorrecto");
+});
+%}
+
+### 07. Actividad sin autenticación
+# @name demo_07
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/actividad
+Accept: application/json
+
+> {%
+client.test("Actividad sin autenticación", function () {
+    client.assert(response.status === 401, "Esperado 401; recibido " + response.status);
+});
+if (response.status !== 401) throw new Error("Detenido: respuesta inesperada en petición 07");
+%}
+
+### 08. Actividad denegada a USER
+# @name demo_08
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/actividad
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+
+> {%
+client.test("Actividad denegada a USER", function () {
+    client.assert(response.status === 403, "Esperado 403; recibido " + response.status);
+});
+if (response.status !== 403) throw new Error("Detenido: respuesta inesperada en petición 08");
+client.test("403 en formato ErrorResponse", function () {
+    client.assert(response.body.status === 403, "Falta status 403 en el cuerpo");
+    client.assert(response.body.path === "/api/v1/actividad", "Path incorrecto");
+});
+%}
+
+### 09. Actividad permitida a ADMIN
+# @name demo_09
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/actividad
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+
+> {%
+client.test("Actividad permitida a ADMIN", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 09");
+%}
+
+### 10. Obtener una editorial del catálogo existente
+# @name demo_10
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros
+Accept: application/json
+
+> {%
+client.test("Obtener una editorial del catálogo existente", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 10");
+const libros = Array.isArray(response.body) ? response.body : response.body.content;
+client.assert(Array.isArray(libros), "Formato de catálogo inesperado");
+const referencia = libros.find(l => l.editorial && l.editorial.id != null);
+client.assert(referencia != null, "Se necesita al menos un libro existente con editorial. Solo se consultará.");
+client.global.set("demoEditorialId", referencia.editorial.id);
+client.global.set("demoLibroReferenciaId", referencia.id);
+client.log("Editorial reutilizada: " + referencia.editorial.id);
+%}
+
+### 11. Consultar el libro de referencia sin modificarlo
+# @name demo_11
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroReferenciaId}}
+Accept: application/json
+
+> {%
+client.test("Consultar el libro de referencia sin modificarlo", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 11");
+client.test("Editorial de referencia correcta", function () {
+    client.assert(String(response.body.editorial.id) === String(client.global.get("demoEditorialId")), "Editorial incorrecta");
+});
+%}
+
+### 12. USER no puede crear libros
+# @name demo_12
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Libro demo {{demoSufijo}}",
+  "precio": 18.50,
+  "fechaPublicacion": "2020-01-15",
+  "editorialId": {{demoEditorialId}},
+  "detallesEdicion": {"ebook": {"formato": "EPUB"}}
+}
+
+> {%
+client.test("USER no puede crear libros", function () {
+    client.assert(response.status === 403, "Esperado 403; recibido " + response.status);
+});
+if (response.status !== 403) throw new Error("Detenido: respuesta inesperada en petición 12");
+%}
+
+### 13. ADMIN crea el libro temporal
+# @name demo_13
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Libro demo {{demoSufijo}}",
+  "precio": 18.50,
+  "fechaPublicacion": "2020-01-15",
+  "editorialId": {{demoEditorialId}},
+  "detallesEdicion": {"ebook": {"formato": "EPUB"}}
+}
+
+> {%
+client.test("ADMIN crea el libro temporal", function () {
+    client.assert(response.status === 201, "Esperado 201; recibido " + response.status);
+});
+if (response.status !== 201) throw new Error("Detenido: respuesta inesperada en petición 13");
+client.assert(response.body.id != null, "Falta id del libro");
+client.global.set("demoLibroId", response.body.id);
+client.log("Libro temporal: " + response.body.id);
+%}
+
+### 14. Consultar el libro y su JSONB
+# @name demo_14
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}
+Accept: application/json
+
+> {%
+client.test("Consultar el libro y su JSONB", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 14");
+client.test("JSONB conservado", function () {
+    client.assert(response.body.detallesEdicion.ebook.formato === "EPUB", "JSONB incorrecto");
+});
+%}
+
+### 15. Libro nuevo sin notas
+# @name demo_15
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+
+> {%
+client.test("Libro nuevo sin notas", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 15");
+client.test("Listado vacío", function () { client.assert(Array.isArray(response.body) && response.body.length === 0, "Se esperaban cero notas"); });
+%}
+
+### 16. Resumen de libro sin notas
+# @name demo_16
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas/resumen
+Accept: application/json
+
+> {%
+client.test("Resumen de libro sin notas", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 16");
+client.test("Resumen vacío", function () { client.assert(response.body.totalNotas === 0 && response.body.puntuacionMedia === 0, "Resumen incorrecto"); });
+%}
+
+### 17. Crear nota exige autenticación
+# @name demo_17
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Content-Type: application/json
+
+{"puntuacion":8,"comentario":"Primera nota de prueba"}
+
+> {%
+client.test("Crear nota exige autenticación", function () {
+    client.assert(response.status === 401, "Esperado 401; recibido " + response.status);
+});
+if (response.status !== 401) throw new Error("Detenido: respuesta inesperada en petición 17");
+%}
+
+### 18. Puntuación superior a diez
+# @name demo_18
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":99,"comentario":"Inválida"}
+
+> {%
+client.test("Puntuación superior a diez", function () {
+    client.assert(response.status === 400, "Esperado 400; recibido " + response.status);
+});
+if (response.status !== 400) throw new Error("Detenido: respuesta inesperada en petición 18");
+%}
+
+### 19. Puntuación inferior a uno
+# @name demo_19
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":0,"comentario":"Inválida"}
+
+> {%
+client.test("Puntuación inferior a uno", function () {
+    client.assert(response.status === 400, "Esperado 400; recibido " + response.status);
+});
+if (response.status !== 400) throw new Error("Detenido: respuesta inesperada en petición 19");
+%}
+
+### 20. Puntuación ausente
+# @name demo_20
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"comentario":"Sin puntuación"}
+
+> {%
+client.test("Puntuación ausente", function () {
+    client.assert(response.status === 400, "Esperado 400; recibido " + response.status);
+});
+if (response.status !== 400) throw new Error("Detenido: respuesta inesperada en petición 20");
+%}
+
+### 21. Comentario vacío
+# @name demo_21
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":8,"comentario":""}
+
+> {%
+client.test("Comentario vacío", function () {
+    client.assert(response.status === 400, "Esperado 400; recibido " + response.status);
+});
+if (response.status !== 400) throw new Error("Detenido: respuesta inesperada en petición 21");
+%}
+
+### 22. Crear primera nota válida
+# @name demo_22
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":8,"comentario":"Primera nota de prueba"}
+
+> {%
+client.test("Crear primera nota válida", function () {
+    client.assert(response.status === 201, "Esperado 201; recibido " + response.status);
+});
+if (response.status !== 201) throw new Error("Detenido: respuesta inesperada en petición 22");
+client.global.set("demoNotaId", response.body.id);
+client.test("Id String compatible con ObjectId", function () {
+    client.assert(typeof response.body.id === "string" && /^[0-9a-f]{24}$/i.test(response.body.id), "Id incorrecto");
+});
+client.test("Autor y libro correctos", function () {
+    client.assert(response.body.autor === client.global.get("demoUsuario"), "El autor no corresponde al token");
+    client.assert(String(response.body.libroId) === String(client.global.get("demoLibroId")), "Libro incorrecto");
+});
+client.log("Nota para comprobar en MongoDB: " + response.body.id);
+%}
+
+### 23. Crear segunda nota válida
+# @name demo_23
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":10,"comentario":"Segunda nota de prueba"}
+
+> {%
+client.test("Crear segunda nota válida", function () {
+    client.assert(response.status === 201, "Esperado 201; recibido " + response.status);
+});
+if (response.status !== 201) throw new Error("Detenido: respuesta inesperada en petición 23");
+%}
+
+### 24. Consultar las dos notas
+# @name demo_24
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+
+> {%
+client.test("Consultar las dos notas", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 24");
+client.test("Persistencia de ambas notas", function () {
+    client.assert(response.body.length === 2, "Se esperaban dos notas");
+    client.assert(response.body.some(n => n.id === client.global.get("demoNotaId")), "No aparece la primera nota");
+});
+%}
+
+### 25. Resumen con total dos y media nueve
+# @name demo_25
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas/resumen
+Accept: application/json
+
+> {%
+client.test("Resumen con total dos y media nueve", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 25");
+client.test("Cálculo del resumen", function () {
+    client.assert(response.body.totalNotas === 2, "Total incorrecto");
+    client.assert(response.body.puntuacionMedia === 9, "Media incorrecta");
+});
+%}
+
+### 26. Actualizar el libro temporal
+# @name demo_26
+# @no-cookie-jar
+PUT {{baseUrl}}/api/v1/libros/{{demoLibroId}}
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+Content-Type: application/json
+
+{
+  "titulo": "Libro actualizado demo {{demoSufijo}}",
+  "precio": 18.50,
+  "fechaPublicacion": "2020-01-15",
+  "editorialId": {{demoEditorialId}},
+  "detallesEdicion": {"ebook": {"formato": "EPUB"}}
+}
+
+> {%
+client.test("Actualizar el libro temporal", function () {
+    client.assert(response.status === 200, "Esperado 200; recibido " + response.status);
+});
+if (response.status !== 200) throw new Error("Detenido: respuesta inesperada en petición 26");
+%}
+
+### 27. Borrar el libro temporal
+# @name demo_27
+# @no-cookie-jar
+DELETE {{baseUrl}}/api/v1/libros/{{demoLibroId}}
+Accept: application/json
+Authorization: Bearer {{demoAdminToken}}
+
+> {%
+client.test("Borrar el libro temporal", function () {
+    client.assert(response.status === 204, "Esperado 204; recibido " + response.status);
+});
+if (response.status !== 204) throw new Error("Detenido: respuesta inesperada en petición 27");
+%}
+
+### 28. Libro borrado devuelve 404
+# @name demo_28
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}
+Accept: application/json
+
+> {%
+client.test("Libro borrado devuelve 404", function () {
+    client.assert(response.status === 404, "Esperado 404; recibido " + response.status);
+});
+if (response.status !== 404) throw new Error("Detenido: respuesta inesperada en petición 28");
+%}
+
+### 29. Consultar notas del libro borrado devuelve 404
+# @name demo_29
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+
+> {%
+client.test("Consultar notas del libro borrado devuelve 404", function () {
+    client.assert(response.status === 404, "Esperado 404; recibido " + response.status);
+});
+if (response.status !== 404) throw new Error("Detenido: respuesta inesperada en petición 29");
+%}
+
+### 30. Crear nota del libro borrado devuelve 404
+# @name demo_30
+# @no-cookie-jar
+POST {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas
+Accept: application/json
+Authorization: Bearer {{demoUserToken}}
+Content-Type: application/json
+
+{"puntuacion":8,"comentario":"Primera nota de prueba"}
+
+> {%
+client.test("Crear nota del libro borrado devuelve 404", function () {
+    client.assert(response.status === 404, "Esperado 404; recibido " + response.status);
+});
+if (response.status !== 404) throw new Error("Detenido: respuesta inesperada en petición 30");
+%}
+
+### 31. Resumen del libro borrado devuelve 404
+# @name demo_31
+# @no-cookie-jar
+GET {{baseUrl}}/api/v1/libros/{{demoLibroId}}/notas/resumen
+Accept: application/json
+
+> {%
+client.test("Resumen del libro borrado devuelve 404", function () {
+    client.assert(response.status === 404, "Esperado 404; recibido " + response.status);
+});
+if (response.status !== 404) throw new Error("Detenido: respuesta inesperada en petición 31");
+%}
