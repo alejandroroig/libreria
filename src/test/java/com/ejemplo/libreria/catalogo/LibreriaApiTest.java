@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
+import org.testcontainers.mongodb.MongoDBContainer;
 import static org.hamcrest.Matchers.equalTo;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,6 +33,14 @@ class LibreriaApiTest {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+
+    @Container
+    @ServiceConnection
+    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:4-management");
+
+    @Container
+    @ServiceConnection
+    static final MongoDBContainer MONGODB = new MongoDBContainer("mongo:8");
 
     @Autowired
     private MockMvc mockMvc;

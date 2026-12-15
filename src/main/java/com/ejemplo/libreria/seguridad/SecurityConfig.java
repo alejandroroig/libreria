@@ -56,19 +56,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
 
-                        // Importante colocar las reglas de notas antes de libros
                         .requestMatchers(HttpMethod.GET, "/api/v1/libros/*/notas", "/api/v1/libros/*/notas/resumen").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/libros/*/notas").authenticated()
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/libros", "/api/v1/libros/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/libros", "/api/v1/libros/*", "/api/v1/libros/editorial/*").permitAll()
+
                         .requestMatchers(HttpMethod.POST, "/api/v1/libros").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/libros/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/libros/*").hasRole("ADMIN")
-
-                        .requestMatchers(HttpMethod.GET, "/api/v1/editoriales", "/api/v1/editoriales/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/editoriales").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/editoriales/*").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/editoriales/*").hasRole("ADMIN")
 
                         .requestMatchers(HttpMethod.GET, "/api/v1/actividad").hasRole("ADMIN")
 

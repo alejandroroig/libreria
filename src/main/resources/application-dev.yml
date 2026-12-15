@@ -43,5 +43,5 @@ management:
 
 libreria:
   jwt:
-    expiration-minutes: 15
+    expiration-minutes: 30
 
